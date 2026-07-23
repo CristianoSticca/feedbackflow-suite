@@ -20,7 +20,7 @@ export default function Sidebar() {
   return (
     <aside className="flex h-screen w-60 flex-col justify-between border-r border-slate-800 bg-slate-950 p-4">
       <div>
-        <div className="mb-6 px-2 text-lg font-bold text-indigo-400">FeedbackFlow AI</div>
+        <div className="mb-6 px-2 text-lg font-bold text-indigo-400">Demo-FeedbackFlowAI</div>
         <nav className="flex flex-col gap-1">
           {items.map(({ href, label, icon: Icon }) => (
             <Link

@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demo-FeedbackFlowAI — Claude Code</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@1,400;1,600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #FFFFFF;
+      --bg-card: #F8FAFC;
+      --bg-dark: #0A0F1E;
+      --bg-dark-card: rgba(255,255,255,0.06);
+      --border: #E2E8F0;
+      --border-dark: rgba(255,255,255,0.1);
+      --text: #0F172A;
+      --text-2: #475569;
+      --text-3: #94A3B8;
+      --accent: #2563EB;
+      --accent-2: #1D4ED8;
+      --accent-light: #EFF6FF;
+      --code-bg: #0F172A;
+      --code-text: #E2E8F0;
+      --pad: 64px;
+      --pad-top: 56px;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0A0F1E;
+      overflow: hidden;
+    }
+
+    .deck { width: 100vw; height: 100vh; position: relative; }
+
+    .slide {
+      position: absolute; inset: 0;
+      display: none;
+      flex-direction: column;
+      padding: var(--pad-top) var(--pad) 48px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .slide.active { display: flex; }
+    .slide.dark {
+      background: var(--bg-dark);
+      color: #FFF;
+    }
+
+    /* ── TYPOGRAPHY ── */
+    .label {
+      font-size: 10.5px; font-weight: 700;
+      letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--text-3); margin-bottom: 36px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .label::before {
+      content: ''; width: 5px; height: 5px;
+      border-radius: 50%; background: var(--accent); flex-shrink: 0;
+    }
+    .label.section { color: var(--accent); font-size: 13px; }
+    .label.section::before { display: none; }
+    .dark .label { color: rgba(255,255,255,0.3); }
+    .dark .label.section { color: var(--accent); }
+    .dark .label::before { background: rgba(255,255,255,0.25); }
+
+    h1 {
+      font-size: clamp(52px, 6.5vw, 96px);
+      font-weight: 900; line-height: 1.02; letter-spacing: -0.035em;
+      color: var(--text);
+    }
+    .dark h1, .dark h2 { color: #FFF; }
+
+    h2 {
+      font-size: clamp(34px, 4.2vw, 60px);
+      font-weight: 800; line-height: 1.1; letter-spacing: -0.025em;
+    }
+
+    .em {
+      font-style: italic; color: var(--accent);
+      font-family: 'Playfair Display', Georgia, serif; font-weight: 400;
+    }
+    .dark .em { color: #60A5FA; }
+
+    .subtitle {
+      font-size: clamp(15px, 1.7vw, 20px);
+      font-weight: 400; color: var(--text-2);
+      line-height: 1.55; margin-top: 18px; max-width: 620px;
+    }
+    .dark .subtitle { color: rgba(255,255,255,0.5); }
+
+    /* ── FOOTER ── */
+    .footer {
+      margin-top: auto; padding-top: 20px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-top: 1px solid var(--border);
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-3);
+    }
+    .dark .footer { border-color: var(--border-dark); color: rgba(255,255,255,0.18); }
+
+    /* ── GRID ── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 32px; flex: 1; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; margin-top: 32px; flex: 1; }
+    .grid-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 32px; flex: 1; }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 24px 26px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .card.hl { border-left: 3px solid var(--accent); }
+    .dark .card { background: var(--bg-dark-card); border-color: var(--border-dark); }
+
+    .card-tag { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+    .card-num { font-size: 10px; font-weight: 700; color: var(--text-3); letter-spacing: 0.1em; }
+    .dark .card-num { color: rgba(255,255,255,0.25); }
+
+    .card h4 { font-size: clamp(15px, 1.6vw, 21px); font-weight: 700; letter-spacing: -0.01em; color: var(--text); line-height: 1.2; }
+    .dark .card h4 { color: #FFF; }
+
+    .card p { font-size: clamp(11px, 1.05vw, 14px); color: var(--text-2); line-height: 1.55; }
+    .dark .card p { color: rgba(255,255,255,0.45); }
+
+    /* ── AGENDA ── */
+    .agenda { margin-top: 28px; flex: 1; display: flex; flex-direction: column; }
+    .agenda-row { display: flex; align-items: center; gap: 28px; padding: 15px 0; border-bottom: 1px solid var(--border); }
+    .agenda-row:first-child { border-top: 1px solid var(--border); }
+    .a-num { font-size: 11px; font-weight: 800; color: var(--accent); width: 28px; flex-shrink: 0; }
+    .a-title { font-size: clamp(13px, 1.45vw, 17px); font-weight: 500; flex: 1; }
+    .a-time { font-size: 11px; color: var(--text-3); font-weight: 500; }
+
+    /* ── TWO COL ── */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 52px; margin-top: 32px; flex: 1; align-items: start; }
+    .two-col-wide { display: grid; grid-template-columns: 2fr 3fr; gap: 52px; margin-top: 32px; flex: 1; align-items: start; }
+
+    /* ── LLM BOX ── */
+    .llm-box {
+      border: 2px solid var(--accent); border-radius: 14px;
+      padding: 26px 22px; text-align: center;
+      background: var(--accent-light); margin-bottom: 14px;
+    }
+    .llm-title { font-size: 30px; font-weight: 900; color: var(--accent); letter-spacing: -0.03em; }
+    .llm-sub { font-size: 11px; color: var(--text-2); margin-top: 5px; font-family: 'Courier New', monospace; letter-spacing: 0.05em; }
+    .llm-tags { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 12px; }
+    .llm-tag { background: white; border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-2); }
+
+    /* ── SUPERPOWERS ── */
+    .superpowers { display: flex; flex-direction: column; gap: 18px; justify-content: center; padding-top: 6px; }
+    .sp-row { display: flex; gap: 14px; align-items: flex-start; }
+    .sp-num { font-size: 10px; font-weight: 700; color: var(--accent); letter-spacing: 0.1em; flex-shrink: 0; padding-top: 2px; width: 20px; }
+    .sp-h { font-size: clamp(14px, 1.5vw, 19px); font-weight: 700; color: var(--text); margin-bottom: 3px; }
+    .sp-p { font-size: clamp(11px, 1.05vw, 13.5px); color: var(--text-2); }
+
+    /* ── CODE ── */
+    .code-block {
+      background: var(--code-bg); border-radius: 12px;
+      padding: 20px 24px;
+      font-family: 'Courier New', monospace;
+      font-size: clamp(11px, 1.05vw, 13px);
+      line-height: 1.75; color: var(--code-text);
+    }
+    .cc { color: #475569; } .ck { color: #60A5FA; } .cv { color: #86EFAC; } .ca { color: #F9A8D4; }
+
+    /* ── BEFORE/AFTER ── */
+    .ba-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 32px; flex: 1; }
+    .ba-card { border-radius: 14px; padding: 26px 28px; display: flex; flex-direction: column; gap: 12px; }
+    .ba-card.before { background: var(--bg-card); border: 1px solid var(--border); }
+    .ba-card.after { background: var(--accent); color: white; }
+    .ba-label { font-size: 10px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; opacity: 0.5; }
+    .ba-title { font-size: clamp(17px, 1.9vw, 25px); font-weight: 800; letter-spacing: -0.015em; }
+    .ba-card.after .ba-title { color: white; }
+    .ba-list { display: flex; flex-direction: column; gap: 8px; list-style: none; }
+    .ba-list li { font-size: clamp(12px, 1.15vw, 14.5px); line-height: 1.5; padding-left: 16px; position: relative; color: var(--text-2); }
+    .ba-card.after .ba-list li { color: rgba(255,255,255,0.82); }
+    .ba-list li::before { content: '—'; position: absolute; left: 0; opacity: 0.4; }
+
+    /* ── DETAIL LIST ── */
+    .detail-list { display: flex; flex-direction: column; gap: 13px; }
+    .detail-row { display: flex; gap: 14px; align-items: flex-start; }
+    .detail-lbl { font-size: 9.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); flex-shrink: 0; width: 80px; padding-top: 2px; }
+    .detail-text { font-size: clamp(12px, 1.15vw, 14.5px); color: var(--text-2); line-height: 1.5; }
+    .dark .detail-text { color: rgba(255,255,255,0.5); }
+
+    /* ── QUOTE BAR ── */
+    .quote-bar {
+      border-left: 3px solid var(--accent);
+      background: var(--accent-light);
+      border-radius: 0 8px 8px 0;
+      padding: 11px 16px;
+      font-size: clamp(11px, 1.1vw, 13.5px);
+      color: var(--text-2); font-style: italic; margin-top: 16px;
+    }
+
+    /* ── ICON CIRCLE ── */
+    .icon-circle {
+      width: 48px; height: 48px; border-radius: 12px;
+      background: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; color: white; font-weight: 900; flex-shrink: 0;
+    }
+
+    /* ── MCP ARCH ── */
+    .mcp-compare { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 0; margin-top: 32px; flex: 1; align-items: center; }
+    .mcp-side { border-radius: 14px; padding: 22px; height: 100%; display: flex; flex-direction: column; gap: 10px; }
+    .mcp-side.before { background: var(--bg-card); border: 1px solid var(--border); }
+    .mcp-side.after { background: var(--accent-light); border: 1px solid rgba(37,99,235,0.25); }
+    .mcp-arrow { display: flex; align-items: center; justify-content: center; font-size: 22px; color: var(--text-3); }
+    .mcp-label { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 6px; }
+    .mcp-side.before .mcp-label { color: var(--text-3); }
+    .mcp-side.after .mcp-label { color: var(--accent); }
+    .mcp-items { display: flex; flex-direction: column; gap: 7px; }
+    .mcp-item { font-size: clamp(11px, 1.05vw, 13.5px); color: var(--text-2); line-height: 1.5; padding-left: 14px; position: relative; }
+    .mcp-item::before { content: '—'; position: absolute; left: 0; opacity: 0.4; }
+    .mcp-side.after .mcp-item { color: #1D4ED8; }
+
+    /* ── MCP 3 COSE ── */
+    .tre-cose { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; margin-top: 32px; flex: 1; }
+    .tc-card { border-radius: 14px; padding: 26px; display: flex; flex-direction: column; gap: 10px; }
+    .tc-card:nth-child(1) { background: var(--bg-card); border: 1px solid var(--border); }
+    .tc-card:nth-child(2) { background: var(--bg-card); border: 1px solid var(--border); }
+    .tc-card:nth-child(3) { background: var(--bg-card); border: 1px solid var(--border); }
+    .tc-num { font-size: 10px; font-weight: 700; color: var(--accent); letter-spacing: 0.1em; }
+    .tc-title { font-size: clamp(18px, 2vw, 26px); font-weight: 800; letter-spacing: -0.015em; }
+    .tc-sub { font-size: clamp(11px, 1.1vw, 14px); color: var(--text-2); line-height: 1.55; flex: 1; }
+    .tc-ex { font-size: 11px; color: var(--text-3); border-top: 1px solid var(--border); padding-top: 10px; margin-top: auto; font-family: 'Courier New', monospace; }
+
+    /* ── SKILLS + MCP ── */
+    .sm-grid { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 0; margin-top: 32px; flex: 1; align-items: center; }
+    .sm-card { border-radius: 14px; padding: 24px; height: 100%; display: flex; flex-direction: column; gap: 10px; }
+    .sm-card.skills { background: var(--bg-card); border: 1px solid var(--border); }
+    .sm-card.mcp { background: var(--accent-light); border: 1px solid rgba(37,99,235,0.25); }
+    .sm-plus { display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900; color: var(--accent); }
+    .sm-title { font-size: clamp(18px, 2vw, 26px); font-weight: 800; letter-spacing: -0.015em; color: var(--text); }
+    .sm-card.mcp .sm-title { color: var(--accent-2); }
+    .sm-desc { font-size: clamp(12px, 1.15vw, 14.5px); color: var(--text-2); line-height: 1.55; }
+    .sm-card.mcp .sm-desc { color: #1D4ED8; }
+    .sm-bullets { display: flex; flex-direction: column; gap: 6px; }
+    .sm-b { font-size: clamp(11px, 1.05vw, 13px); color: var(--text-2); padding-left: 14px; position: relative; }
+    .sm-b::before { content: '—'; position: absolute; left: 0; opacity: 0.4; }
+    .sm-card.mcp .sm-b { color: #1D4ED8; }
+    .sm-example { font-size: 12px; color: var(--text-3); border-top: 1px solid var(--border); padding-top: 10px; margin-top: auto; font-style: italic; }
+    .sm-card.mcp .sm-example { color: rgba(29,78,216,0.65); border-color: rgba(37,99,235,0.2); }
+
+    /* ── ACTIONS ── */
+    .actions { flex: 1; display: flex; flex-direction: column; margin-top: 28px; }
+    .action-row { display: flex; gap: 28px; align-items: flex-start; padding: 18px 0; border-bottom: 1px solid var(--border); }
+    .action-row:first-child { border-top: 1px solid var(--border); }
+    .a-big { font-size: clamp(26px, 2.8vw, 38px); font-weight: 900; color: var(--accent); letter-spacing: -0.04em; flex-shrink: 0; width: 44px; line-height: 1; padding-top: 2px; }
+    .a-h { font-size: clamp(14px, 1.5vw, 19px); font-weight: 700; margin-bottom: 3px; }
+    .a-p { font-size: clamp(11px, 1.1vw, 13.5px); color: var(--text-2); line-height: 1.5; }
+
+    /* ── BIG STATEMENT ── */
+    .big-stmt {
+      font-size: clamp(34px, 4.6vw, 62px);
+      font-weight: 900; letter-spacing: -0.03em;
+      line-height: 1.25; max-width: 100%;
+      flex: 1; display: flex; align-items: center;
+    }
+
+    /* ── DARK FLOW FOOTER ── */
+    .idea-flow {
+      margin-top: auto; padding-top: 16px;
+      display: flex; align-items: center; gap: 10px;
+      font-size: 12px; font-weight: 600; letter-spacing: 0.05em;
+      color: rgba(255,255,255,0.2);
+      border-top: 1px solid var(--border-dark);
+    }
+    .idea-flow span { color: var(--accent); font-weight: 700; }
+
+    /* ── COVER ── */
+    .cover-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 20px; }
+    .cover-title { font-size: clamp(80px, 10.5vw, 148px); font-weight: 900; line-height: 0.93; letter-spacing: -0.04em; color: var(--text); }
+    .dark .cover-title { color: #FFF; }
+
+    /* ── BADGE ── */
+    .s-badge { position: absolute; top: 56px; right: 64px; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: var(--text-3); }
+    .dark .s-badge { color: rgba(255,255,255,0.18); }
+
+    /* ── PYRAMID ── */
+    .pyr-wrap { display: flex; flex-direction: column; gap: 7px; justify-content: center; padding: 8px 0; height: 100%; }
+    .pyr-row { display: flex; justify-content: center; }
+    .pyr-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 16px; border-radius: 7px; background: var(--bg-card); border: 1px solid var(--border); transition: background 0.2s; }
+    .pyr-bar.lv5 { width: 34%; }
+    .pyr-bar.lv4 { width: 50%; }
+    .pyr-bar.lv3 { width: 66%; background: var(--accent); border-color: var(--accent); }
+    .pyr-bar.lv2 { width: 82%; }
+    .pyr-bar.lv1 { width: 98%; }
+    .pyr-lbl { font-size: 9px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); flex-shrink: 0; }
+    .pyr-name { font-size: clamp(10px,1.1vw,13px); font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text); }
+    .pyr-bar.lv3 .pyr-lbl, .pyr-bar.lv3 .pyr-name { color: #fff; }
+    .pyr-desc { display: flex; flex-direction: column; justify-content: center; height: 100%; }
+    .pyr-drow { padding: 11px 0; border-bottom: 1px solid var(--border); }
+    .pyr-drow:first-child { border-top: 1px solid var(--border); }
+    .pyr-dlbl { font-size: 9.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); margin-bottom: 3px; }
+    .pyr-drow.hi .pyr-dlbl { color: var(--accent); }
+    .pyr-dtext { font-size: clamp(13px,1.3vw,16px); color: var(--text-2); }
+    .pyr-drow.hi .pyr-dtext { color: var(--text); font-weight: 600; }
+
+    /* ── LIVE DOT ── */
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #EF4444; display: inline-block; animation: pulse 1.2s infinite; margin-right: 4px; }
+    @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.25} }
+
+    /* ── PROGRESS & HINT ── */
+    #prog-bar { position: fixed; bottom: 0; left: 0; right: 0; height: 3px; background: rgba(37,99,235,0.12); z-index: 100; }
+    #prog-fill { height: 100%; background: var(--accent); transition: width 0.35s ease; }
+    .key-hint { position: fixed; bottom: 14px; right: 20px; font-size: 10px; color: rgba(255,255,255,0.18); display: flex; gap: 6px; align-items: center; z-index: 100; font-family: 'Inter', sans-serif; pointer-events: none; }
+    kbd { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 2px 6px; font-size: 10px; }
+    /* dynamic slide counter */
+    .footer span:last-child { opacity: 0; pointer-events: none; }
+    #sc { position: fixed; bottom: 48px; right: 64px; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; z-index: 99; color: var(--text-3); transition: color 0.2s; }
+    #sc.on-dark { color: rgba(255,255,255,0.18); }
+  </style>
+</head>
+<body>
+
+<div id="prog-bar"><div id="prog-fill"></div></div>
+<div class="key-hint"><kbd>←</kbd><kbd>→</kbd> navigare &nbsp;·&nbsp; <kbd>F</kbd> fullscreen</div>
+<div id="sc">1 / 24</div>
+
+<div class="deck" id="deck">
+
+<!-- ══ SLIDE 1 — COVER ══ -->
+<div class="slide dark active">
+  <div class="cover-eyebrow">• Demo Interna</div>
+  <div class="cover-title">From Zero<br>to <span class="em">Hero</span>.</div>
+  <p class="subtitle" style="margin-top:28px;">Costruiamo un'app con Claude Code. Da zero. Dal vivo. Oggi.</p>
+  <div class="footer"><span>• Demo Interna</span><span>00 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 2 — AGENDA ══ -->
+<div class="slide">
+  <div class="label">• Agenda</div>
+  <h2>Cosa vedremo<br><span class="em">oggi</span>.</h2>
+  <div class="agenda">
+    <div class="agenda-row"><span class="a-num">01</span><span class="a-title">I 5 livelli dell'AI — dove siamo</span><span class="a-time">3 min</span></div>
+    <div class="agenda-row"><span class="a-num">02</span><span class="a-title">Come funziona un agente AI</span><span class="a-time">5 min</span></div>
+    <div class="agenda-row"><span class="a-num">03</span><span class="a-title">I migliori coding agent del momento</span><span class="a-time">4 min</span></div>
+    <div class="agenda-row"><span class="a-num">04</span><span class="a-title">Protocollo MCP & Skills</span><span class="a-time">5 min</span></div>
+    <div class="agenda-row"><span class="a-num">05</span><span class="a-title">Live — costruiamo un'app con Claude Code</span><span class="a-time">18 min</span></div>
+    <div class="agenda-row"><span class="a-num">06</span><span class="a-title">Q&A</span><span class="a-time">3 min</span></div>
+  </div>
+  <div class="footer"><span>• Demo Interna</span><span>00 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 3 — PER CHI ══ -->
+<div class="slide">
+  <div class="label">• A chi serve questa sessione</div>
+  <h2>Per chi vuole <span class="em">fare</span>,<br>non solo sentire parlare di AI.</h2>
+  <div class="grid-4">
+    <div class="card">
+      <div class="card-num">/ 01</div>
+      <h4>Curioso senza background tecnico</h4>
+      <p>Hai sentito parlare di Claude Code ma non sai da dove iniziare. Oggi esci con le mani sporche.</p>
+    </div>
+    <div class="card">
+      <div class="card-num">/ 02</div>
+      <h4>Developer</h4>
+      <p>Scrivi già codice. Qui scopri come delegare le parti lente — e tenere il controllo su quelle che contano.</p>
+    </div>
+    <div class="card">
+      <div class="card-num">/ 03</div>
+      <h4>Manager o decision maker</h4>
+      <p>Vuoi capire cosa è fattibile oggi, con che tempi e risorse. Torni al tavolo con un quadro concreto.</p>
+    </div>
+    <div class="card hl">
+      <div class="card-num">/ 04</div>
+      <h4>Chiunque usi documenti ogni giorno</h4>
+      <p>Policy, contratti, manuali, report. Cosa succede quando smettono di essere statici?</p>
+    </div>
+  </div>
+  <div class="footer"><span>• Demo Interna</span><span>00 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 4 — S01 INTRO ══ -->
+<div class="slide dark">
+  <div class="label section">/ 01 — Path towards AGI</div>
+  <h1 style="margin-top:auto;">I 5 livelli<br>dell'<span class="em">AI</span>.</h1>
+  <p class="subtitle">La piramide che racconta dove stiamo andando — e dove ci troviamo oggi.</p>
+  <div class="footer"><span>• Demo Interna</span><span>01 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 5 — LA PIRAMIDE AI ══ -->
+<div class="slide">
+  <div class="label">• Dove siamo nel panorama AI</div>
+  <h2>La <span class="em">piramide</span><br>dei livelli AI.</h2>
+  <div class="two-col" style="align-items:stretch;margin-top:24px;gap:40px;">
+    <div class="pyr-wrap">
+      <div class="pyr-row"><div class="pyr-bar lv5"><span class="pyr-lbl">Level 5</span><span class="pyr-name">Organizations</span></div></div>
+      <div class="pyr-row"><div class="pyr-bar lv4"><span class="pyr-lbl">Level 4</span><span class="pyr-name">Innovators</span></div></div>
+      <div class="pyr-row"><div class="pyr-bar lv3"><span class="pyr-lbl">Level 3</span><span class="pyr-name">Agents · Siamo qui</span></div></div>
+      <div class="pyr-row"><div class="pyr-bar lv2"><span class="pyr-lbl">Level 2</span><span class="pyr-name">Reasoners</span></div></div>
+      <div class="pyr-row"><div class="pyr-bar lv1"><span class="pyr-lbl">Level 1</span><span class="pyr-name">Chatbots</span></div></div>
+    </div>
+    <div class="pyr-desc">
+      <div class="pyr-drow"><div class="pyr-dlbl">Level 5 · Organizations</div><div class="pyr-dtext">Il lavoro di un'intera azienda gestito dall'AI.</div></div>
+      <div class="pyr-drow"><div class="pyr-dlbl">Level 4 · Innovators</div><div class="pyr-dtext">AI che inventa, scopre e genera nuova conoscenza.</div></div>
+      <div class="pyr-drow hi"><div class="pyr-dlbl">Level 3 · Agents</div><div class="pyr-dtext">Sistemi che compiono azioni per conto dell'utente.</div></div>
+      <div class="pyr-drow"><div class="pyr-dlbl">Level 2 · Reasoners</div><div class="pyr-dtext">Problem-solving complesso a livello umano.</div></div>
+      <div class="pyr-drow"><div class="pyr-dlbl">Level 1 · Chatbots</div><div class="pyr-dtext">Linguaggio conversazionale. Da qui siamo partiti.</div></div>
+    </div>
+  </div>
+  <div class="footer"><span>• Demo Interna</span><span>01 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 5+6 — L'AI FA SCOPERTE ══ -->
+<div class="slide">
+  <div class="label">• Siamo tra livello 3 e 4 — già ora</div>
+  <h2>L'AI fa <span class="em">scoperte</span><br>e si <span class="em">auto-migliora</span>.</h2>
+  <div style="display:grid;grid-template-columns:1fr 1.35fr;gap:44px;margin-top:22px;flex:1;align-items:start;">
+    <!-- LEFT: testo -->
+    <div style="display:flex;flex-direction:column;gap:18px;padding-top:4px;">
+      <p style="font-size:clamp(13px,1.35vw,17px);color:var(--text-2);line-height:1.7;">
+        Non è più teoria. Gli agenti progettano nuovi algoritmi, ottimizzano hardware e migliorano il training dei modelli che li generano.
+      </p>
+      <p style="font-size:clamp(13px,1.35vw,17px);color:var(--text-2);line-height:1.7;">
+        Il modello scrive codice che rende più veloce il modello stesso. Un loop che accelera.
+      </p>
+      <div style="margin-top:12px;padding-top:16px;border-top:1px solid var(--border);">
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.12em;color:var(--accent);text-transform:uppercase;margin-bottom:6px;">Case Study · AlphaEvolve</div>
+        <a href="https://deepmind.google/discover/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/" style="font-size:12px;color:var(--text-3);text-decoration:none;font-family:'Courier New',monospace;">deepmind.google/blog/alphaevolve</a>
+      </div>
+    </div>
+    <!-- RIGHT: diagrammi SVG -->
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <!-- AlphaEvolve architecture diagram — immagine reale DeepMind -->
+      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;overflow:hidden;">
+        <img
+          src="https://lh3.googleusercontent.com/1JID6zu5b-zdhv7d9QFqMQa-i6iODWRIc7oBEuRshiQV3T6lZK9NIL0CjpAbvz7NfMBBazNeG0iFCTJA2ZLFY9rZGiciQC__ebpo3DJQhUAUmaODGg=w1440"
+          alt="AlphaEvolve: data center scheduling, hardware design, AI model training"
+          style="width:100%;display:block;object-fit:cover;max-height:160px;"
+          onerror="this.style.display='none';this.nextElementSibling.style.display='block';"
+        />
+        <div style="display:none;padding:18px;text-align:center;color:var(--text-3);font-size:11px;">
+          Immagine: AlphaEvolve pipeline — Data Center · Hardware · Software
+        </div>
+        <div style="padding:7px 14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:9px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-3);">AlphaEvolve · DeepMind</span>
+          <span style="font-size:9px;color:var(--text-3);">Data center, TPU, training di Gemini</span>
+        </div>
+      </div>
+      <!-- LLM Inference performance chart -->
+      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;overflow:hidden;">
+        <svg viewBox="0 0 520 128" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;padding:10px 10px 4px;" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2563EB" stop-opacity="0.18"/>
+              <stop offset="100%" stop-color="#2563EB" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- Chart title -->
+          <text x="280" y="12" text-anchor="middle" font-family="Inter,sans-serif" font-size="8.5" fill="#94A3B8" letter-spacing="0.3">LLM Inference on HCI2 — Performance Evolution</text>
+          <!-- Axes -->
+          <line x1="46" y1="18" x2="46" y2="106" stroke="#E2E8F0" stroke-width="1"/>
+          <line x1="46" y1="106" x2="510" y2="106" stroke="#E2E8F0" stroke-width="1"/>
+          <!-- Y grid dashed -->
+          <line x1="46" y1="80" x2="510" y2="80" stroke="#F1F5F9" stroke-width="1" stroke-dasharray="3,4"/>
+          <line x1="46" y1="54" x2="510" y2="54" stroke="#F1F5F9" stroke-width="1" stroke-dasharray="3,4"/>
+          <line x1="46" y1="28" x2="510" y2="28" stroke="#F1F5F9" stroke-width="1" stroke-dasharray="3,4"/>
+          <!-- Y labels -->
+          <text x="40" y="109" text-anchor="end" font-family="Inter,sans-serif" font-size="7.5" fill="#CBD5E1">0</text>
+          <text x="40" y="83" text-anchor="end" font-family="Inter,sans-serif" font-size="7.5" fill="#CBD5E1">50</text>
+          <text x="40" y="57" text-anchor="end" font-family="Inter,sans-serif" font-size="7.5" fill="#CBD5E1">100</text>
+          <text x="40" y="31" text-anchor="end" font-family="Inter,sans-serif" font-size="7.5" fill="#CBD5E1">200</text>
+          <!-- Performance curve: 15→193 tok/s (slow start, sharp acceleration) -->
+          <!-- y = 106 - (val/210*88): 15→99.7≈100, 193→26 -->
+          <path d="M 58,100 C 110,99 155,97 200,93 C 255,87 290,78 330,64 C 375,47 430,33 500,27"
+                fill="none" stroke="#2563EB" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 58,100 C 110,99 155,97 200,93 C 255,87 290,78 330,64 C 375,47 430,33 500,27 L 500,106 L 58,106 Z"
+                fill="url(#cg)"/>
+          <!-- Start dot + label -->
+          <circle cx="58" cy="100" r="3.5" fill="white" stroke="#2563EB" stroke-width="2"/>
+          <text x="64" y="97" font-family="Inter,sans-serif" font-size="8.5" fill="#64748B" font-weight="600">15 tok/s</text>
+          <!-- End dot + label -->
+          <circle cx="500" cy="27" r="3.5" fill="#2563EB"/>
+          <text x="420" y="24" font-family="Inter,sans-serif" font-size="9" fill="#2563EB" font-weight="700">193 tok/s</text>
+          <!-- Arrow annotation -->
+          <text x="270" y="75" font-family="Inter,sans-serif" font-size="8" fill="#94A3B8" font-style="italic">× 12.8 in 11.8s</text>
+        </svg>
+        <div style="padding:7px 14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:9px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-3);">Auto-Search · LLM Inference</span>
+          <span style="font-size:9px;color:var(--text-3);">15 → 193 tok/s in 11.8s di ricerca autonoma</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>• Demo Interna</span><span>01 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 7 — S02 INTRO ══ -->
+<div class="slide dark">
+  <div class="label section">/ 02 — Anatomia</div>
+  <h1 style="margin-top:auto;">Come funziona<br>un <span class="em">agente</span> AI.</h1>
+  <p class="subtitle">LLM al centro. Il resto sono superpoteri aggiunti.</p>
+  <div class="footer"><span>• Demo Interna</span><span>02 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 8 — 4 SUPERPOTERI ══ -->
+<div class="slide">
+  <div class="label">• La struttura interna</div>
+  <h2>Un LLM con <span class="em">quattro superpoteri</span>.</h2>
+  <div class="two-col" style="align-items:stretch;">
+    <!-- Agent architecture diagram -->
+    <div style="display:flex;align-items:center;justify-content:center;">
+      <svg viewBox="0 0 340 320" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:340px;height:auto;">
+        <defs>
+          <filter id="shadow-a" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#2563EB" flood-opacity="0.15"/>
+          </filter>
+          <filter id="shadow-b" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="1" stdDeviation="3" flood-color="#000" flood-opacity="0.07"/>
+          </filter>
+          <linearGradient id="llm-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#2563EB"/>
+            <stop offset="100%" stop-color="#7C3AED"/>
+          </linearGradient>
+          <marker id="arr" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <polygon points="0,0 7,3.5 0,7" fill="#CBD5E1"/>
+          </marker>
+          <marker id="arr-blue" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <polygon points="0,0 7,3.5 0,7" fill="#2563EB"/>
+          </marker>
+        </defs>
+
+        <!-- Ambiente / World (outer ring hint) -->
+        <ellipse cx="170" cy="160" rx="148" ry="135" fill="none" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="5,5"/>
+        <text x="170" y="304" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" fill="#CBD5E1" letter-spacing="1" font-weight="600">ENVIRONMENT</text>
+
+        <!-- Centro: LLM -->
+        <circle cx="170" cy="158" r="46" fill="url(#llm-grad)" filter="url(#shadow-a)"/>
+        <text x="170" y="152" text-anchor="middle" font-family="Inter,sans-serif" font-size="16" font-weight="800" fill="white" letter-spacing="-0.3">LLM</text>
+        <text x="170" y="170" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" fill="rgba(255,255,255,0.75)" letter-spacing="0.5">REASONING CORE</text>
+
+        <!-- Nodo: Memoria (in alto) -->
+        <rect x="120" y="14" width="100" height="38" rx="10" fill="white" stroke="#E2E8F0" stroke-width="1.5" filter="url(#shadow-b)"/>
+        <text x="170" y="30" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" font-weight="700" fill="#64748B" letter-spacing="0.8">💾  MEMORIA</text>
+        <text x="170" y="44" text-anchor="middle" font-family="Inter,sans-serif" font-size="8" fill="#94A3B8">contesto + storia</text>
+        <!-- freccia Memoria → LLM -->
+        <line x1="170" y1="52" x2="170" y2="110" stroke="#CBD5E1" stroke-width="1.5" marker-end="url(#arr)"/>
+
+        <!-- Nodo: Tools (destra) -->
+        <rect x="262" y="128" width="70" height="60" rx="10" fill="white" stroke="#E2E8F0" stroke-width="1.5" filter="url(#shadow-b)"/>
+        <text x="297" y="150" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" font-weight="700" fill="#64748B" letter-spacing="0.8">🔧</text>
+        <text x="297" y="164" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" font-weight="700" fill="#64748B" letter-spacing="0.8">TOOLS</text>
+        <text x="297" y="178" text-anchor="middle" font-family="Inter,sans-serif" font-size="8" fill="#94A3B8">azioni reali</text>
+        <!-- freccia LLM → Tools -->
+        <path d="M214,148 Q240,140 260,150" fill="none" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+        <!-- freccia Tools → LLM (observation) -->
+        <path d="M260,172 Q240,180 216,170" fill="none" stroke="#CBD5E1" stroke-width="1.5" marker-end="url(#arr)"/>
+        <text x="246" y="139" text-anchor="middle" font-family="Inter,sans-serif" font-size="8" fill="#2563EB" font-weight="600">act</text>
+        <text x="246" y="188" text-anchor="middle" font-family="Inter,sans-serif" font-size="8" fill="#94A3B8">observe</text>
+
+        <!-- Nodo: Planning (sinistra) -->
+        <rect x="10" y="128" width="82" height="60" rx="10" fill="white" stroke="#E2E8F0" stroke-width="1.5" filter="url(#shadow-b)"/>
+        <text x="51" y="150" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" font-weight="700" fill="#64748B" letter-spacing="0.8">🗺</text>
+        <text x="51" y="164" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" font-weight="700" fill="#64748B" letter-spacing="0.8">PLANNING</text>
+        <text x="51" y="178" text-anchor="middle" font-family="Inter,sans-serif" font-size="8" fill="#94A3B8">step-by-step</text>
+        <!-- doppia freccia LLM ↔ Planning -->
+        <path d="M126,148 Q100,140 94,150" fill="none" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+        <path d="M93,170 Q100,182 124,172" fill="none" stroke="#CBD5E1" stroke-width="1.5" marker-end="url(#arr)"/>
+        <text x="105" y="139" text-anchor="middle" font-family="Inter,sans-serif" font-size="8" fill="#2563EB" font-weight="600">plan</text>
+        <text x="104" y="188" text-anchor="middle" font-family="Inter,sans-serif" font-size="8" fill="#94A3B8">refine</text>
+
+        <!-- User input arrow (dall'alto a sinistra) -->
+        <path d="M62,50 Q90,80 124,120" fill="none" stroke="#E2E8F0" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+        <text x="58" y="46" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" fill="#94A3B8" font-weight="600">👤 Input</text>
+
+        <!-- Output arrow (in basso a destra) -->
+        <path d="M214,196 Q240,220 268,244" fill="none" stroke="#E2E8F0" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+        <text x="278" y="252" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" fill="#94A3B8" font-weight="600">✅ Output</text>
+      </svg>
+    </div>
+    <div class="superpowers">
+      <div class="sp-row">
+        <span class="sp-num">/ 01</span>
+        <div><div class="sp-h">Memoria</div><div class="sp-p">Mantiene il filo di quello che sta facendo. Sa da dove viene e dove deve andare.</div></div>
+      </div>
+      <div class="sp-row">
+        <span class="sp-num">/ 02</span>
+        <div><div class="sp-h">Planning</div><div class="sp-p">Non esegue alla cieca. Spezza ogni obiettivo in passi ordinati e li esegue in sequenza.</div></div>
+      </div>
+      <div class="sp-row">
+        <span class="sp-num">/ 03</span>
+        <div><div class="sp-h">Tools</div><div class="sp-p">Chiama funzioni reali — apre file, esegue comandi, legge API. Non parla di farlo: lo fa.</div></div>
+      </div>
+      <div class="sp-row">
+        <span class="sp-num">/ 04</span>
+        <div><div class="sp-h">Loop</div><div class="sp-p">Osserva il risultato di ogni azione. Se qualcosa non funziona, si corregge e riprova.</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>• Demo Interna</span><span>02 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 9 — FUNCTION CALLING ══ -->
+<div class="slide">
+  <div class="label">• Il meccanismo chiave</div>
+  <h2>Function <span class="em">calling</span>.</h2>
+  <div class="two-col" style="align-items:center;">
+    <div>
+      <p style="font-size:clamp(15px,1.75vw,21px);line-height:1.6;color:var(--text-2);">
+        Il salto vero avviene qui: il modello non si limita a <strong style="color:var(--text);">descrivere</strong> cosa fare.<br>
+        Comincia a <strong style="color:var(--text);">chiamare funzioni</strong> nel mondo reale.
+      </p>
+      <p style="font-size:clamp(12px,1.2vw,15px);color:var(--text-3);margin-top:14px;line-height:1.6;">
+        È esattamente il momento in cui un chatbot smette di essere uno strumento di conversazione<br>e diventa un agente operativo.
+      </p>
+    </div>
+    <div class="code-block">
+<span class="cc">// l'LLM riceve la definizione del tool</span>
+<span class="ck">tool:</span> <span class="cv">"read_file"</span>,
+<span class="ck">params:</span> { path: string },
+<span class="ck">desc:</span> <span class="cv">"legge un file dal filesystem"</span>
+
+<span class="cc">// e decide autonomamente quando chiamarlo</span>
+<span class="ca">+ read_file("src/app/page.tsx")</span>
+<span class="ca">+ read_file("package.json")</span>
+
+<span class="cc">// poi agisce sul risultato</span>
+<span class="ca">+ write_file("src/app/page.tsx", ...)</span>
+    </div>
+  </div>
+  <div class="footer"><span>• Demo Interna</span><span>02 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 10 — S03 INTRO ══ -->
+<div class="slide dark">
+  <div class="label section">/ 03 — Toolbelt</div>
+  <h1 style="margin-top:auto;">I migliori agenti<br>del <span class="em">momento</span>.</h1>
+  <p class="subtitle">Quelli che useresti oggi se dovessi consegnare qualcosa entro stasera.</p>
+  <div class="footer"><span>• Demo Interna</span><span>03 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 11 — I 4 AGENTI ══ -->
+<div class="slide">
+  <div class="label">• Coding agents — panoramica</div>
+  <h2>Quattro <span class="em">approcci</span>,<br>quattro strumenti.</h2>
+  <div class="grid-4">
+    <div class="card hl">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+        <div style="width:38px;height:38px;border-radius:10px;background:#CC785C;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;">
+          <img src="https://cdn.simpleicons.org/anthropic/ffffff" width="22" height="22" alt="Anthropic"
+               onerror="this.style.display='none'"/>
+        </div>
+        <div>
+          <div class="card-tag" style="margin:0 0 1px;">/ Anthropic</div>
+          <h4 style="margin:0;">Claude Code</h4>
+        </div>
+      </div>
+      <p>Agente da terminale. Edita codebase, esegue comandi, fa il deploy. Il nostro protagonista oggi.</p>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+        <div style="width:38px;height:38px;border-radius:10px;background:#000;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;">
+          <img src="https://cdn.simpleicons.org/openai/ffffff" width="22" height="22" alt="OpenAI"
+               onerror="this.style.display='none'"/>
+        </div>
+        <div>
+          <div class="card-tag" style="margin:0 0 1px;">/ OpenAI</div>
+          <h4 style="margin:0;">Codex</h4>
+        </div>
+      </div>
+      <p>Agente che lavora in sandbox cloud, apre PR, esegue task in async.</p>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+        <!-- Google G multicolor ufficiale inline -->
+        <div style="width:38px;height:38px;border-radius:10px;background:#fff;border:1.5px solid #E2E8F0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="24" height="24">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+            <path fill="none" d="M0 0h48v48H0z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="card-tag" style="margin:0 0 1px;">/ Google</div>
+          <h4 style="margin:0;">Antigravity</h4>
+        </div>
+      </div>
+      <p>IDE agente di Google. Editor, browser e terminale orchestrati insieme.</p>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+        <div style="width:38px;height:38px;border-radius:10px;background:#0F172A;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;">
+          <img src="https://cdn.simpleicons.org/github/ffffff" width="22" height="22" alt="GitHub"
+               onerror="this.style.display='none'"/>
+        </div>
+        <div>
+          <div class="card-tag" style="margin:0 0 1px;">/ Open Source</div>
+          <h4 style="margin:0;">OpenCode</h4>
+        </div>
+      </div>
+      <p>Alternativa open source, multi-modello. Stesso pattern terminal-native, zero lock-in.</p>
+    </div>
+  </div>
+  <div class="footer"><span>• Demo Interna</span><span>03 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 13 — S04 INTRO ══ -->
+<div class="slide dark">
+  <div class="label section">/ 04 — Interoperabilità</div>
+  <h1 style="margin-top:auto;">Protocollo <span class="em">MCP</span><br>& Skills.</h1>
+  <p class="subtitle">Come si dà a un agente l'accesso a dati, tool e contesto — senza reinventare la ruota ogni volta.</p>
+  <div class="footer"><span>• Demo Interna</span><span>04 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 14b — COME SI CONNETTE TUTTO ══ -->
+<div class="slide">
+  <div class="label">• MCP in pratica</div>
+  <h2>Come si <span class="em">connette</span> tutto.</h2>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;margin-top:16px;">
+    <img src="images/mcp.webp"
+         alt="MCP architecture — hosts, clients, servers, local and remote sources"
+         style="max-width:100%;max-height:72vh;object-fit:contain;border-radius:14px;box-shadow:0 4px 32px rgba(0,0,0,0.08);" />
+  </div>
+  <div class="footer"><span>• Demo Interna</span><span>04 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 14 — COS'È MCP ══ -->
+<div class="slide">
+  <div class="label">• Il problema che MCP risolve</div>
+  <h2>Prima ogni tool<br>aveva il suo <span class="em">connettore custom</span>.</h2>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;margin-top:16px;">
+    <img src="images/mpc-before-now.gif"
+         alt="Prima di MCP vs Con MCP"
+         style="max-width:100%;max-height:68vh;object-fit:contain;border-radius:14px;box-shadow:0 4px 32px rgba(0,0,0,0.08);" />
+  </div>
+  <div class="footer"><span>• Demo Interna</span><span>04 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 15 — COSA ESPONE UN SERVER MCP ══ -->
+<div class="slide">
+  <div class="label">• Anatomia di un server MCP</div>
+  <h2>Tre cose. <span class="em">Tutto qui.</span></h2>
+  <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center;margin-top:12px;">
+
+    <!-- immagine -->
+    <div style="display:flex;align-items:center;justify-content:center;">
+      <img src="images/tre-cose-mcp.jpeg"
+           alt="Le tre cose che espone un server MCP: Resources, Tools, Prompts"
+           style="max-width:100%;max-height:52vh;object-fit:contain;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,0.08);" />
+    </div>
+
+    <!-- server didattico -->
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div style="font-size:9px;font-weight:700;letter-spacing:0.14em;color:var(--accent);text-transform:uppercase;">/ Server MCP minimale — esempio didattico</div>
+      <pre style="margin:0;background:#0F172A;border:1px solid #1E293B;border-radius:10px;padding:16px 18px;font-family:'Courier New',monospace;font-size:11.5px;line-height:1.75;color:#CBD5E1;overflow:hidden;"><span style="color:#64748B"># server.py</span>
+<span style="color:#7C3AED">from</span> mcp.server <span style="color:#7C3AED">import</span> Server
+<span style="color:#7C3AED">from</span> mcp.types <span style="color:#7C3AED">import</span> Tool, Resource, TextContent
+
+server = Server(<span style="color:#34D399">"meteo-didattico"</span>)
+
+<span style="color:#64748B"># 1. RESOURCE — dato statico o live</span>
+<span style="color:#38BDF8">@server.resource</span>(<span style="color:#34D399">"meteo://oggi"</span>)
+<span style="color:#7C3AED">async def</span> <span style="color:#FBBF24">oggi</span>():
+    <span style="color:#7C3AED">return</span> <span style="color:#34D399">"Milano: 22°C, soleggiato"</span>
+
+<span style="color:#64748B"># 2. TOOL — azione che Claude può chiamare</span>
+<span style="color:#38BDF8">@server.tool</span>()
+<span style="color:#7C3AED">async def</span> <span style="color:#FBBF24">get_forecast</span>(city: str):
+    <span style="color:#7C3AED">return</span> [TextContent(text=<span style="color:#34D399">f"Domani a {city}: pioggia"</span>)]
+
+server.run()</pre>
+      <p style="font-size:11px;color:var(--text-3);line-height:1.6;margin:0;">Un server MCP reale non è molto diverso. Espone dati e azioni — Claude decide quando e come usarli.</p>
+    </div>
+
+  </div>
+  <div class="footer"><span>• Demo Interna</span><span>04 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 16 — UN AGENTE, TUTTE LE APP ══ -->
+<div class="slide">
+  <div class="label">• MCP in pratica — un agente, molte app</div>
+  <h2>Un agente.<br><span class="em">Tutte le tue app.</span></h2>
+  <div class="two-col" style="align-items:center;gap:32px;">
+    <div class="card hl" style="gap:12px;padding:28px;">
+      <div class="card-tag">/ AI Agent</div>
+      <h4 style="font-size:clamp(22px,2.5vw,32px);">Claude<br><span class="em" style="font-size:0.9em;">Code</span></h4>
+      <p style="font-size:12px;color:var(--text-3);">un modello. tante azioni.</p>
+      <div style="text-align:center;padding:8px 0;font-size:10px;font-weight:700;letter-spacing:0.1em;color:var(--accent);border-top:1px solid var(--border);border-bottom:1px solid var(--border);">MCP PROTOCOLLO</div>
+    </div>
+    <div class="grid-2" style="margin-top:0;">
+      <div class="card" style="gap:6px;">
+        <div class="card-tag">/ Pagamenti</div>
+        <h4>Stripe</h4>
+        <p>Incassa, gestisce subscription, emette refund.</p>
+      </div>
+      <div class="card" style="gap:6px;">
+        <div class="card-tag">/ Email</div>
+        <h4>Gmail</h4>
+        <p>Legge inbox, manda risposte, organizza con label.</p>
+      </div>
+      <div class="card" style="gap:6px;">
+        <div class="card-tag">/ Database</div>
+        <h4>Postgres</h4>
+        <p>Query, migrazioni, analytics sui tuoi dati.</p>
+      </div>
+      <div class="card" style="gap:6px;">
+        <div class="card-tag">/ Documenti</div>
+        <h4>Google Drive</h4>
+        <p>Legge, scrive e organizza file nel tuo Drive.</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>• Demo Interna</span><span>04 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 17 — SKILLS ══ -->
+<div class="slide">
+  <div class="label">• Skills</div>
+  <h2>Contesto <span class="em">on-demand</span>.<br>Solo quando serve.</h2>
+  <div class="two-col" style="align-items:start;gap:48px;">
+    <div>
+      <p style="font-size:clamp(14px,1.5vw,18px);color:var(--text-2);line-height:1.65;">
+        Una <strong style="color:var(--text);">Skill</strong> è una mini-cartella che l'agente apre solo quando il task lo richiede.
+        Contiene istruzioni procedurali, esempi e file di supporto.
+      </p>
+      <p style="font-size:clamp(13px,1.3vw,16px);color:var(--text-3);margin-top:14px;line-height:1.65;">
+        L'agente non carica tutto sempre in contesto — sceglie la skill giusta per il task corrente.
+        Risultato: risposte più precise, meno rumore.
+      </p>
+      <div class="quote-bar">"Una Skill insegna a Claude <em>come</em> fare una cosa. Un server MCP gli dà i dati <em>su cui</em> farla."</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div class="card" style="gap:8px;">
+        <div class="card-tag">/ Struttura cartella</div>
+        <div style="font-family:'Courier New',monospace;font-size:clamp(11px,1.05vw,12.5px);line-height:1.8;color:var(--text-2);">
+          SKILL.md &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;— istruzioni principali<br>
+          references/ &nbsp;— esempi e snippet<br>
+          scripts/ &nbsp;&nbsp;&nbsp;&nbsp;— utility eseguibili
+        </div>
+      </div>
+      <div style="background:#0F172A;border:1px solid #1E293B;border-radius:10px;padding:14px 16px;">
+        <div style="font-size:8px;font-weight:700;letter-spacing:0.13em;color:#2563EB;margin-bottom:10px;">/ SKILL.md — esempio didattico</div>
+        <pre style="margin:0;font-family:'Courier New',monospace;font-size:11px;line-height:1.7;color:#CBD5E1;overflow:hidden;"><span style="color:#FBBF24"># SKILL: Post LinkedIn</span>
+
+<span style="color:#64748B">## Quando caricarla</span>
+Quando l'utente vuole scrivere un post
+per LinkedIn o altri social aziendali.
+
+<span style="color:#64748B">## Tono e stile</span>
+- Prima persona, diretto, no buzzword
+- Max 3 paragrafi, chiudi con domanda
+- Emoji: solo 1-2, mai all'inizio
+
+<span style="color:#64748B">## Esempio di prompt</span>
+<span style="color:#34D399">"Scrivi un post sul lancio del prodotto X"</span></pre>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>• Demo Interna</span><span>04 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 17b — SKILLS PER QUALSIASI COSA ══ -->
+<div class="slide">
+  <div class="label">• L'ecosistema delle Skills</div>
+  <h2>Esiste una skill<br>per <span class="em">qualsiasi cosa</span>.</h2>
+  <p style="font-size:clamp(13px,1.3vw,17px);color:var(--text-2);max-width:560px;line-height:1.7;margin-bottom:18px;">
+    Dalla generazione di documenti Word e PDF, alla gestione di spreadsheet, all'automazione di task ricorrenti — le skill sono blocchi pronti all'uso che ampliano le capacità dell'agente senza scrivere codice.
+  </p>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;">
+    <img src="images/skills.png"
+         alt="Ecosistema di skills disponibili"
+         style="max-width:100%;max-height:52vh;object-fit:contain;border-radius:14px;box-shadow:0 4px 32px rgba(0,0,0,0.08);" />
+  </div>
+  <div class="footer"><span>• Demo Interna</span><span>04 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 18b — SKILLS: COME FUNZIONANO ══ -->
+<div class="slide">
+  <div class="label">• Skills · Come funzionano</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:48px;flex:1;align-items:start;margin-top:18px;">
+    <!-- LEFT -->
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <h2 style="margin:0;font-size:clamp(26px,3.2vw,46px);line-height:1.15;">Si caricano<br>solo quando servono.</h2>
+      <p style="font-size:clamp(14px,1.4vw,19px);line-height:1.7;color:var(--text-2);">
+        Niente tutto sempre in contesto. L'agente <span class="em">apre la skill giusta</span> per il task corrente.
+      </p>
+      <p style="font-size:clamp(11px,1.05vw,14px);line-height:1.75;color:var(--text-3);border-top:1px solid var(--border);padding-top:16px;">
+        Si chiama <strong style="color:var(--text-2);">progressive disclosure</strong>: Claude guarda le skill disponibili, decide quali sono pertinenti, e legge solo quelle. Il resto resta sul disco.<br><br>
+        Risultato: <strong style="color:var(--text-2);">contesto pulito</strong>, risposte più veloci, possibilità di avere N skill senza saturare la finestra.
+      </p>
+    </div>
+    <!-- RIGHT: flusso -->
+    <div style="display:flex;flex-direction:column;gap:0;">
+      <div style="font-size:9px;font-weight:700;letter-spacing:0.15em;color:var(--text-3);text-transform:uppercase;margin-bottom:16px;">/ Il flusso, passo per passo</div>
+      <div style="display:flex;flex-direction:column;gap:0;">
+        <div style="display:flex;gap:16px;padding:14px 0;border-top:1px solid var(--border);">
+          <span style="font-size:11px;font-weight:700;color:var(--accent);min-width:24px;padding-top:2px;">01</span>
+          <div><div style="font-size:13px;font-weight:700;color:var(--text-1);margin-bottom:3px;">Arriva la richiesta</div><div style="font-size:12px;color:var(--text-3);line-height:1.6;">L'utente chiede qualcosa all'agente.</div></div>
+        </div>
+        <div style="display:flex;gap:16px;padding:14px 0;border-top:1px solid var(--border);">
+          <span style="font-size:11px;font-weight:700;color:var(--accent);min-width:24px;padding-top:2px;">02</span>
+          <div><div style="font-size:13px;font-weight:700;color:var(--text-1);margin-bottom:3px;">Claude esamina le skill</div><div style="font-size:12px;color:var(--text-3);line-height:1.6;">Legge i nomi e le descrizioni — non i contenuti.</div></div>
+        </div>
+        <div style="display:flex;gap:16px;padding:14px 0;border-top:1px solid var(--border);">
+          <span style="font-size:11px;font-weight:700;color:var(--accent);min-width:24px;padding-top:2px;">03</span>
+          <div><div style="font-size:13px;font-weight:700;color:var(--text-1);margin-bottom:3px;">Carica solo quelle utili</div><div style="font-size:12px;color:var(--text-3);line-height:1.6;">Apre la cartella, legge SKILL.md, segue le istruzioni.</div></div>
+        </div>
+        <div style="display:flex;gap:16px;padding:14px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+          <span style="font-size:11px;font-weight:700;color:var(--accent);min-width:24px;padding-top:2px;">04</span>
+          <div><div style="font-size:13px;font-weight:700;color:var(--text-1);margin-bottom:3px;">Esegue il task</div><div style="font-size:12px;color:var(--text-3);line-height:1.6;">Applica formato, script, esempi — in modo corretto.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>• Demo Interna</span><span>04 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 18c — SUPERPOWERS SKILL ══ -->
+<div class="slide">
+  <div class="label">• Skill in azione — esempio reale</div>
+
+  <!-- Header row -->
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:6px;">
+    <div>
+      <h2 style="margin:0;font-size:clamp(24px,2.8vw,40px);line-height:1.1;">Da <em style="font-style:normal;color:var(--text-3);text-decoration:line-through;">Vibe</em> Coding<br>a <span class="em">Viable</span> Coding.</h2>
+    </div>
+    <a href="https://github.com/obra/superpowers" target="_blank"
+       style="font-size:11px;color:var(--text-3);font-family:'Courier New',monospace;text-decoration:none;white-space:nowrap;padding-bottom:4px;">
+      github.com/obra/superpowers ↗
+    </a>
+  </div>
+  <p style="font-size:clamp(12px,1.15vw,15px);color:var(--text-2);margin-bottom:20px;max-width:620px;line-height:1.6;">
+    L'AI di default parte a scrivere codice prima ancora di capire il problema. Superpowers intercetta quell'istinto e lo forza attraverso gate strutturati — come farebbe un senior engineer.
+  </p>
+
+  <!-- Pipeline SVG -->
+  <div style="flex:1;display:flex;align-items:center;">
+    <svg viewBox="0 0 920 210" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;">
+      <defs>
+        <linearGradient id="sp-grad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#2563EB" stop-opacity="0.08"/>
+          <stop offset="100%" stop-color="#7C3AED" stop-opacity="0.08"/>
+        </linearGradient>
+        <marker id="sp-arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+          <path d="M1,1 L7,4 L1,7" fill="none" stroke="#CBD5E1" stroke-width="1.2"/>
+        </marker>
+        <marker id="sp-arr-blue" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+          <path d="M1,1 L7,4 L1,7" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+        </marker>
+      </defs>
+
+      <!-- Background track -->
+      <rect x="60" y="88" width="800" height="34" rx="17" fill="url(#sp-grad)" stroke="#E2E8F0" stroke-width="1"/>
+
+      <!-- INPUT node -->
+      <circle cx="44" cy="105" r="28" fill="none" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <text x="44" y="101" text-anchor="middle" font-family="Inter,sans-serif" font-size="8" fill="#64748B" font-weight="600" letter-spacing="0.5">YOUR</text>
+      <text x="44" y="113" text-anchor="middle" font-family="Inter,sans-serif" font-size="8" fill="#64748B" font-weight="600" letter-spacing="0.5">IDEA</text>
+      <line x1="72" y1="105" x2="88" y2="105" stroke="#CBD5E1" stroke-width="1.5" marker-end="url(#sp-arr)"/>
+
+      <!-- STEP 1: Brainstorm -->
+      <rect x="96" y="72" width="130" height="66" rx="12" fill="white" stroke="#2563EB" stroke-width="1.5"/>
+      <rect x="96" y="72" width="130" height="4" rx="2" fill="#2563EB"/>
+      <text x="161" y="100" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="#0F172A">Brainstorm</text>
+      <text x="161" y="115" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" fill="#475569">Design doc · Sign-off</text>
+      <text x="161" y="129" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" fill="#94A3B8">prima di ogni riga di codice</text>
+      <line x1="226" y1="105" x2="244" y2="105" stroke="#CBD5E1" stroke-width="1.5" marker-end="url(#sp-arr)"/>
+
+      <!-- STEP 2: Worktree -->
+      <rect x="252" y="72" width="130" height="66" rx="12" fill="white" stroke="#E2E8F0" stroke-width="1"/>
+      <text x="317" y="97" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="#0F172A">Git Worktree</text>
+      <text x="317" y="112" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" fill="#475569">Branch isolato · Setup</text>
+      <text x="317" y="127" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" fill="#94A3B8">main intoccato</text>
+      <line x1="382" y1="105" x2="400" y2="105" stroke="#CBD5E1" stroke-width="1.5" marker-end="url(#sp-arr)"/>
+
+      <!-- STEP 3: Plan -->
+      <rect x="408" y="72" width="130" height="66" rx="12" fill="white" stroke="#E2E8F0" stroke-width="1"/>
+      <text x="473" y="97" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="#0F172A">Writing Plans</text>
+      <text x="473" y="112" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" fill="#475569">Task 2–5 min · File esatti</text>
+      <text x="473" y="127" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" fill="#94A3B8">zero ambiguità</text>
+      <line x1="538" y1="105" x2="556" y2="105" stroke="#CBD5E1" stroke-width="1.5" marker-end="url(#sp-arr)"/>
+
+      <!-- STEP 4: Execute TDD -->
+      <rect x="564" y="72" width="130" height="66" rx="12" fill="white" stroke="#E2E8F0" stroke-width="1"/>
+      <text x="629" y="97" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="#0F172A">Execute + TDD</text>
+      <text x="629" y="112" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" fill="#475569">Subagenti · Red/Green</text>
+      <text x="629" y="127" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" fill="#94A3B8">test prima del codice</text>
+      <line x1="694" y1="105" x2="712" y2="105" stroke="#CBD5E1" stroke-width="1.5" marker-end="url(#sp-arr)"/>
+
+      <!-- STEP 5: Finish -->
+      <rect x="720" y="72" width="130" height="66" rx="12" fill="white" stroke="#E2E8F0" stroke-width="1"/>
+      <text x="785" y="97" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="#0F172A">Review + Merge</text>
+      <text x="785" y="112" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" fill="#475569">Code review · Clean up</text>
+      <text x="785" y="127" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" fill="#94A3B8">worktree rimosso</text>
+      <line x1="850" y1="105" x2="868" y2="105" stroke="#2563EB" stroke-width="1.5" marker-end="url(#sp-arr-blue)"/>
+
+      <!-- OUTPUT node -->
+      <circle cx="892" cy="105" r="28" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+      <text x="892" y="101" text-anchor="middle" font-family="Inter,sans-serif" font-size="8" fill="#2563EB" font-weight="700" letter-spacing="0.5">VIABLE</text>
+      <text x="892" y="113" text-anchor="middle" font-family="Inter,sans-serif" font-size="8" fill="#2563EB" font-weight="700" letter-spacing="0.5">CODE</text>
+
+      <!-- Phase labels below -->
+      <text x="161" y="170" text-anchor="middle" font-family="Inter,sans-serif" font-size="8.5" fill="#CBD5E1" letter-spacing="0.8">DESIGN</text>
+      <text x="317" y="170" text-anchor="middle" font-family="Inter,sans-serif" font-size="8.5" fill="#CBD5E1" letter-spacing="0.8">ISOLATION</text>
+      <text x="473" y="170" text-anchor="middle" font-family="Inter,sans-serif" font-size="8.5" fill="#CBD5E1" letter-spacing="0.8">PLANNING</text>
+      <text x="629" y="170" text-anchor="middle" font-family="Inter,sans-serif" font-size="8.5" fill="#CBD5E1" letter-spacing="0.8">EXECUTION</text>
+      <text x="785" y="170" text-anchor="middle" font-family="Inter,sans-serif" font-size="8.5" fill="#CBD5E1" letter-spacing="0.8">DELIVERY</text>
+
+      <!-- Emoji icons -->
+      <text x="161" y="58" text-anchor="middle" font-size="16">🧠</text>
+      <text x="317" y="58" text-anchor="middle" font-size="16">🌿</text>
+      <text x="473" y="58" text-anchor="middle" font-size="16">📋</text>
+      <text x="629" y="58" text-anchor="middle" font-size="16">🤖</text>
+      <text x="785" y="58" text-anchor="middle" font-size="16">✅</text>
+    </svg>
+  </div>
+
+  <div class="footer"><span>• Demo Interna</span><span>04 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 18d — SKILLS + MCP ══ -->
+<div class="slide">
+  <div class="label">• Skills & MCP — due layer, un sistema</div>
+  <h2>Non si scelgono.<br><span class="em">Si combinano.</span></h2>
+  <div class="sm-grid">
+    <div class="sm-card skills">
+      <div class="card-tag">/ Skills</div>
+      <div class="sm-title">Insegnano il Come.</div>
+      <div class="sm-desc">Conoscenza procedurale. Come strutturare un documento, che tono usare, quali passi seguire.</div>
+      <div class="sm-bullets">
+        <div class="sm-b">Istruzioni e format di brand</div>
+        <div class="sm-b">Esempi e snippet riutilizzabili</div>
+        <div class="sm-b">Caricate on-demand, non sempre in contesto</div>
+      </div>
+      <div class="sm-example">es. → "Stila il report nel formato della nostra azienda."</div>
+    </div>
+    <div class="sm-plus">+</div>
+    <div class="sm-card mcp">
+      <div class="card-tag">/ MCP</div>
+      <div class="sm-title">Forniscono il Cosa.</div>
+      <div class="sm-desc">Connessione ai dati reali. Collega Claude alle app, ai database, alle API — in tempo reale.</div>
+      <div class="sm-bullets">
+        <div class="sm-b">Dati live da CRM, ERP, Drive</div>
+        <div class="sm-b">Azioni su sistemi esterni</div>
+        <div class="sm-b">Connettore universale, zero codice custom</div>
+      </div>
+      <div class="sm-example">es. → "Prendi i numeri di vendita dal CRM."</div>
+    </div>
+  </div>
+  <div class="footer"><span>• Demo Interna</span><span>04 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 19 — ORA SI FA DAVVERO ══ -->
+<div class="slide">
+  <div class="label">
+    <span class="live-dot"></span> Live — adesso
+  </div>
+  <h1 style="margin-top:auto;color:var(--text-1);">Ora si fa<br><span class="em">davvero</span>.</h1>
+  <p style="font-size:clamp(14px,1.5vw,19px);color:var(--text-2);margin-top:14px;">Chiudo le slide e apro Claude Code.<br>Costruiamo qualcosa insieme, da zero.</p>
+  <div class="idea-flow" style="color:var(--text-2);">
+    <span>Idea</span> → <span>Codice</span> → <span>Deploy</span> → <span>App online</span>
+  </div>
+  <div class="footer"><span>• Demo Interna</span><span>05 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE STACK — LO STACK DELLA DEMO ══ -->
+<div class="slide dark">
+  <div class="label">• Lo stack della demo — cinque tool, una skill, un MCP</div>
+  <h2 style="margin:0 0 20px;font-size:clamp(20px,2.4vw,34px);line-height:1.1;">Cinque tool. 1 Skill. 1 MCP. <span class="em">Un'app</span> completa.</h2>
+
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;">
+
+    <!-- RIGA 1: 4 card centrate -->
+    <div style="display:flex;justify-content:center;gap:12px;">
+
+      <div style="flex:0 0 calc(25% - 9px);border:1px solid rgba(255,107,53,0.35);border-top:3px solid #FF6B35;border-radius:10px;padding:18px 14px;display:flex;flex-direction:column;gap:10px;background:rgba(255,107,53,0.06);">
+        <div style="background:#FF6B35;border-radius:8px;padding:12px;display:flex;align-items:center;justify-content:center;">
+          <img src="https://cdn.simpleicons.org/anthropic/ffffff" style="width:38px;height:38px;object-fit:contain;">
+        </div>
+        <div style="font-size:8px;font-weight:700;letter-spacing:0.1em;color:#FF6B35;">/ AGENTE AI</div>
+        <div style="font-size:15px;font-weight:700;color:white;">Claude <em style="font-family:'Playfair Display',serif;font-style:italic;color:#FF6B35;">Code</em></div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.45);line-height:1.4;">Il cervello. Scrive il codice e lo fa girare.</div>
+      </div>
+
+      <div style="flex:0 0 calc(25% - 9px);border:1px solid rgba(255,255,255,0.12);border-top:3px solid rgba(255,255,255,0.35);border-radius:10px;padding:18px 14px;display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,0.03);">
+        <div style="background:#24292E;border-radius:8px;padding:12px;display:flex;align-items:center;justify-content:center;">
+          <img src="https://cdn.simpleicons.org/github/ffffff" style="width:38px;height:38px;object-fit:contain;">
+        </div>
+        <div style="font-size:8px;font-weight:700;letter-spacing:0.1em;color:rgba(255,255,255,0.4);">/ REPO</div>
+        <div style="font-size:15px;font-weight:700;color:white;">GitHub</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.45);line-height:1.4;">Il codice. Versioning, storia, collaborazione.</div>
+      </div>
+
+      <div style="flex:0 0 calc(25% - 9px);border:1px solid rgba(255,255,255,0.12);border-top:3px solid rgba(255,255,255,0.35);border-radius:10px;padding:18px 14px;display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,0.03);">
+        <div style="background:#ffffff;border-radius:8px;padding:12px;display:flex;align-items:center;justify-content:center;">
+          <img src="https://cdn.simpleicons.org/vercel/000000" style="width:38px;height:38px;object-fit:contain;">
+        </div>
+        <div style="font-size:8px;font-weight:700;letter-spacing:0.1em;color:rgba(255,255,255,0.4);">/ DEPLOY</div>
+        <div style="font-size:15px;font-weight:700;color:white;">Vercel</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.45);line-height:1.4;">La produzione. Da git push a URL live.</div>
+      </div>
+
+      <div style="flex:0 0 calc(25% - 9px);border:1px solid rgba(108,71,255,0.35);border-top:3px solid #6C47FF;border-radius:10px;padding:18px 14px;display:flex;flex-direction:column;gap:10px;background:rgba(108,71,255,0.06);">
+        <div style="background:#1a1a2e;border-radius:8px;padding:12px;display:flex;align-items:center;justify-content:center;">
+          <img src="https://cdn.simpleicons.org/clerk/6C47FF" style="width:38px;height:38px;object-fit:contain;">
+        </div>
+        <div style="font-size:8px;font-weight:700;letter-spacing:0.1em;color:#6C47FF;">/ AUTH</div>
+        <div style="font-size:15px;font-weight:700;color:white;">Clerk</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.45);line-height:1.4;">L'identità. Login, signup, sessioni.</div>
+      </div>
+
+    </div>
+
+    <!-- RIGA 2: 3 card centrate, stessa larghezza -->
+    <div style="display:flex;justify-content:center;gap:12px;">
+
+      <div style="flex:0 0 calc(25% - 9px);border:1px solid rgba(62,207,142,0.35);border-top:3px solid #3ECF8E;border-radius:10px;padding:18px 14px;display:flex;flex-direction:column;gap:10px;background:rgba(62,207,142,0.06);">
+        <div style="background:#1C1C1C;border-radius:8px;padding:12px;display:flex;align-items:center;justify-content:center;">
+          <img src="https://cdn.simpleicons.org/supabase/3ECF8E" style="width:38px;height:38px;object-fit:contain;">
+        </div>
+        <div style="font-size:8px;font-weight:700;letter-spacing:0.1em;color:#3ECF8E;">/ DATABASE</div>
+        <div style="font-size:15px;font-weight:700;color:white;">Supabase</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.45);line-height:1.4;">I dati. Postgres gestito + storage.</div>
+      </div>
+
+      <div style="flex:0 0 calc(25% - 9px);border:1px solid rgba(37,99,235,0.4);border-top:3px solid #2563EB;border-radius:10px;padding:18px 14px;display:flex;flex-direction:column;gap:10px;background:rgba(37,99,235,0.06);">
+        <div style="background:#1e293b;border-radius:8px;padding:12px;display:flex;align-items:center;justify-content:center;">
+          <img src="https://cdn.simpleicons.org/github/ffffff" style="width:38px;height:38px;object-fit:contain;">
+        </div>
+        <div style="font-size:8px;font-weight:700;letter-spacing:0.1em;color:#2563EB;">/ SKILL</div>
+        <div style="font-size:15px;font-weight:700;color:white;">Superpowers</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.45);line-height:1.4;">Gate strutturati: brainstorm → plan → TDD → merge.</div>
+      </div>
+
+      <div style="flex:0 0 calc(25% - 9px);border:1px solid rgba(234,67,53,0.35);border-top:3px solid #EA4335;border-radius:10px;padding:18px 14px;display:flex;flex-direction:column;gap:10px;background:rgba(234,67,53,0.05);">
+        <div style="background:#1e293b;border-radius:8px;padding:12px;display:flex;align-items:center;justify-content:center;">
+          <svg width="38" height="38" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
+            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+          </svg>
+        </div>
+        <div style="font-size:8px;font-weight:700;letter-spacing:0.1em;color:#EA4335;">/ MCP</div>
+        <div style="font-size:15px;font-weight:700;color:white;">Google Stitch</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.45);line-height:1.4;">Gmail, Calendar, Drive via MCP. Zero API custom.</div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="footer"><span>• Demo Interna</span><span>05 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 20 — S06 INTRO ══ -->
+<div class="slide dark">
+  <div class="label section">/ 06 — Q&A</div>
+  <h1 style="margin-top:auto;">Ok, <span class="em">fermati</span><br>un secondo.</h1>
+  <p class="subtitle">Prima delle domande, voglio mostrarti una cosa.</p>
+  <div class="footer"><span>• Demo Interna</span><span>06 / 06</span></div>
+</div>
+
+
+
+<!-- ══ SLIDE 22 — DUE EPOCHE ══ -->
+<div class="slide">
+  <div class="label">— Fermati e rifletti</div>
+  <h2>La stessa cosa,<br><span class="em">due epoche</span>.</h2>
+  <div class="ba-grid">
+    <div class="ba-card before">
+      <div class="ba-label">/ Due anni fa</div>
+      <div class="ba-title">Mesi di sviluppo.</div>
+      <ul class="ba-list">
+        <li>Un developer a cui pagavi migliaia di euro</li>
+        <li>Requisiti, revisioni, attese, dipendenza</li>
+        <li>Il prodotto — forse — dopo settimane</li>
+        <li>Ogni modifica: un altro ciclo da capo</li>
+      </ul>
+    </div>
+    <div class="ba-card after">
+      <div class="ba-label">/ Pochi minuti — oggi</div>
+      <div class="ba-title">Da zero a online.</div>
+      <ul class="ba-list">
+        <li>Nessun developer esterno, nessun budget extra</li>
+        <li>Un'app reale, con URL pubblico, pronta all'uso</li>
+        <li>Modifiche in tempo reale, in linguaggio naturale</li>
+        <li>E puoi farlo tu. Il giorno dopo</li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer"><span>• Demo Interna</span><span>06 / 06</span></div>
+</div>
+
+<!-- ══ SLIDE 23 — CHI DIVENTI ══ -->
+<div class="slide">
+  <div class="label">— Chi diventi</div>
+  <div class="big-stmt">
+    Il punto non è l'app di oggi.<span class="em">E' chi diventi</span><br>quando le costruisci da solo.
+  </div>
+  <p class="subtitle">Competenze pratiche, che puoi usare il giorno dopo averle imparate.</p>
+  <div class="footer"><span>• Demo Interna</span><span>06 / 06</span></div>
+</div>
+
+
+</div><!-- /deck -->
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  let cur = 0;
+  const fill = document.getElementById('prog-fill');
+
+  const sc = document.getElementById('sc');
+
+  function go(n) {
+    slides[cur].classList.remove('active');
+    cur = Math.max(0, Math.min(n, slides.length - 1));
+    slides[cur].classList.add('active');
+    fill.style.width = (cur / (slides.length - 1) * 100) + '%';
+    sc.textContent = (cur + 1) + ' / ' + slides.length;
+    sc.classList.toggle('on-dark', slides[cur].classList.contains('dark'));
+  }
+
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight','ArrowDown',' '].includes(e.key)) { e.preventDefault(); go(cur+1); }
+    if (['ArrowLeft','ArrowUp'].includes(e.key)) { e.preventDefault(); go(cur-1); }
+    if (e.key==='f'||e.key==='F') {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    }
+  });
+
+  let tx = 0;
+  document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; });
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 50) go(dx < 0 ? cur+1 : cur-1);
+  });
+
+  document.querySelector('.deck').addEventListener('click', e => {
+    if (e.target.closest('a,button')) return;
+    go(e.clientX > window.innerWidth/2 ? cur+1 : cur-1);
+  });
+
+  go(0);
+</script>
+</body>
+</html>

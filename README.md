@@ -1,36 +1,82 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Demo-FeedbackFlowAI (Demo Didattica)
 
-## Getting Started
+Applicazione realizzata a scopo didattico per mostrare un flusso end-to-end di raccolta feedback, invio comunicazioni, analisi AI e visualizzazione trend.
 
-First, run the development server:
+Il progetto e stato costruito come demo tecnica, non come prodotto production-ready.
+
+## Obiettivo della Demo
+
+- simulare un workflow reale di gestione feedback
+- integrare API esterne (AI, email, auth)
+- mostrare come organizzare una codebase Next.js App Router con dashboard modulare
+
+## Stack Tecnologico
+
+- Next.js 16 (App Router)
+- React 19 + TypeScript
+- Tailwind CSS 4
+- Clerk (autenticazione)
+- Supabase (persistenza)
+- Groq SDK (analisi AI)
+- Resend (invio email)
+- Recharts (grafici trend)
+
+## Funzionalita principali
+
+- Dashboard con sezioni dedicate (`nuovo`, `ricevuti`, `storico`, `trend`)
+- Invio di messaggi/feedback via modal e API server-side
+- Ricezione e storico thread inviati/ricevuti
+- Analisi testuale tramite endpoint AI
+- Notifiche e visualizzazione trend con grafici
+
+## Struttura essenziale
+
+```text
+app/
+	dashboard/
+	api/
+components/
+	dashboard/
+	landing/
+lib/
+	supabase/
+supabase/
+```
+
+## Avvio locale
+
+1. Installa dipendenze:
+
+```bash
+npm install
+```
+
+2. Configura variabili ambiente in `.env.local` (partendo dai valori del tuo setup locale).
+
+3. Avvia il server di sviluppo:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+4. Apri `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Script utili
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `npm run dev` avvia l'app in sviluppo
+- `npm run build` genera la build di produzione
+- `npm run start` avvia la build
+- `npm run lint` esegue linting ESLint
 
-## Learn More
+## Presentazione HTML inclusa
 
-To learn more about Next.js, take a look at the following resources:
+Nel repository e inclusa anche la presentazione demo:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `presentazione-demo.html`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Puoi aprirla direttamente nel browser per una panoramica del progetto.
 
-## Deploy on Vercel
+## Note
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Questa app e pensata per formazione, sperimentazione e demo.
+- Prima di un uso reale in produzione, servono hardening sicurezza, monitoring e test piu estesi.
